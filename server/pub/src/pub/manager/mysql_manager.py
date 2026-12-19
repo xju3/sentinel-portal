@@ -2,8 +2,11 @@ import logging
 from typing import AsyncGenerator
 
 from sqlalchemy import text
+from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 
+from pub.manager.device_image_schema import check_device_images
+from pub.manager.schema import schema_lock
 from pub.models import Base, import_all_models
 
 logger = logging.getLogger(__name__)
@@ -141,6 +144,14 @@ async def ensure_device_spec_operation_fields(conn) -> None:
         )
 
 
+def bootstrap(conn: Connection) -> None:
+    """Validate existing installations before the general ORM bootstrap."""
+    import_all_models()
+    with schema_lock(conn):
+        check_device_images(conn, allow_empty=True)
+        Base.metadata.create_all(conn)
+
+
 class DatabaseManager:
     """Manager for MySQL database connections"""
 
@@ -186,9 +197,8 @@ class DatabaseManager:
             raise RuntimeError("Database engine not initialized. Call init() first.")
         if self._schema_ready:
             return
-        import_all_models()
         async with self.engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+            await conn.run_sync(bootstrap)
         self._schema_ready = True
 
     async def close(self) -> None:
