@@ -1,5 +1,6 @@
 // pages/login/login.ts
-import { miniLoginWithPassword } from '../../utils/api'
+import { miniLogin, miniLoginWithPassword, loginWithPassword } from '../../utils/api'
+import { isDevMode } from '../../utils/util'
 
 const app = getApp<IAppOption>()
 
@@ -16,15 +17,37 @@ Page({
   },
 
   onLoad() {
+    const isDev = isDevMode()
     const session = app.globalData.session
-    if (!session || session.registered) {
+    if (!isDev && (!session || session.registered)) {
       wx.reLaunch({ url: '/pages/index/index' })
       return
     }
-    this.setData({ 
-      openid: session.openid || '',
-      unionid: session.unionid || ''
-    })
+
+    if (session) {
+      this.setData({ 
+        openid: session.openid || '',
+        unionid: session.unionid || ''
+      })
+    } else {
+      // 开发阶段无 session 进入登录页时，尝试静默获取 openid 备用，失败不阻断页面使用
+      wx.login({
+        success: async (res) => {
+          if (!res.code) return
+          try {
+            const result = await miniLogin(res.code)
+            if (result && !result.registered) {
+              this.setData({
+                openid: result.openid || '',
+                unionid: (result as any).unionid || '',
+              })
+            }
+          } catch {
+            // 静默获取失败不影响密码登录
+          }
+        },
+      })
+    }
   },
 
   onInput(e: any) {
@@ -53,12 +76,20 @@ Page({
 
     this.setData({ submitting: true })
     try {
-      const result = await miniLoginWithPassword({
-        username: this.data.form.username,
-        password: this.data.form.password,
-        openid: this.data.openid,
-        unionid: this.data.unionid || undefined,
-      })
+      let result: any
+      if (this.data.openid) {
+        result = await miniLoginWithPassword({
+          username: this.data.form.username,
+          password: this.data.form.password,
+          openid: this.data.openid,
+          unionid: this.data.unionid || undefined,
+        })
+      } else {
+        result = await loginWithPassword({
+          username: this.data.form.username,
+          password: this.data.form.password,
+        })
+      }
       
       // Update global session with success data
       app.globalData.session = {

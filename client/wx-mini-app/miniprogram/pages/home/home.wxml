@@ -87,5 +87,10 @@
     </view>
   </view>
 
+  <!-- Logout button in dev mode -->
+  <view class="section" wx:if="{{isDev}}">
+    <button class="btn-logout" bindtap="onLogout">退出登录 (开发模式)</button>
+  </view>
+
   <view class="footer-safe" />
 </scroll-view>

@@ -1,5 +1,6 @@
 // pages/index/index.ts — Splash & auth routing page
 import { miniLogin } from '../../utils/api'
+import { isDevMode } from '../../utils/util'
 
 const app = getApp<IAppOption>()
 
@@ -10,6 +11,11 @@ Page({
   },
 
   onLoad() {
+    if (isDevMode()) {
+      // 开发阶段直接显示登录页，不进行自动登录
+      wx.reLaunch({ url: '/pages/login/login' })
+      return
+    }
     this.doLogin()
   },
 

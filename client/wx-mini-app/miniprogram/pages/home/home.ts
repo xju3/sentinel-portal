@@ -1,4 +1,5 @@
 import { getDashboardHealth } from '../../utils/api'
+import { isDevMode } from '../../utils/util'
 
 const app = getApp<IAppOption>()
 
@@ -56,6 +57,7 @@ Page({
     faultDevices: [] as FaultDeviceCard[],
     total: '--' as string | number,
     loading: true,
+    isDev: false,
   },
 
   onLoad() {
@@ -74,6 +76,7 @@ Page({
     this.setData({
       tenantName,
       contactName,
+      isDev: isDevMode(),
     })
 
     const title = contactName ? `${contactName} @ ${tenantName}` : tenantName
@@ -158,6 +161,19 @@ Page({
     if (!id) return
     wx.navigateTo({
       url: `/pages/health-archive/detail?id=${encodeURIComponent(id)}&name=${encodeURIComponent(name || '')}`,
+    })
+  },
+
+  onLogout() {
+    wx.showModal({
+      title: '提示',
+      content: '确定要退出当前账号吗？',
+      success: (res) => {
+        if (res.confirm) {
+          app.globalData.session = null
+          wx.reLaunch({ url: '/pages/login/login' })
+        }
+      },
     })
   }
 })

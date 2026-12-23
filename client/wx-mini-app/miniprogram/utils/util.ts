@@ -17,3 +17,13 @@ const formatNumber = (n: number) => {
   const s = n.toString()
   return s[1] ? s : '0' + s
 }
+
+export function isDevMode(): boolean {
+  try {
+    const accountInfo = wx.getAccountInfoSync?.()
+    return accountInfo?.miniProgram?.envVersion === 'develop'
+  } catch {
+    return false
+  }
+}
+

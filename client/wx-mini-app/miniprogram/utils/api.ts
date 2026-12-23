@@ -94,6 +94,22 @@ export function miniLoginWithPassword(payload: {
   }>('/wx-mini-app/bind-login', 'POST', payload)
 }
 
+/** Standard username/password login */
+export function loginWithPassword(payload: {
+  username: string
+  password: string
+}) {
+  return request<{
+    registered: boolean
+    access_token: string
+    tenant_name?: string
+    contact_name?: string
+    account_id: string
+    tenant_id: string
+    expires_in: number
+  }>('/auth/login', 'POST', payload)
+}
+
 /** Register new tenant */
 export function miniRegister(payload: {
   company_name: string

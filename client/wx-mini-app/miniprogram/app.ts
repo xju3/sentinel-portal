@@ -1,5 +1,4 @@
 // app.ts
-import { miniLogin } from './utils/api'
 
 interface UserSession {
   registered: boolean
